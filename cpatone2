@@ -1,0 +1,69 @@
+class MeterReading:
+    """Represents a single energy consumption reading."""
+    def _init_(self, timestamp, kwh):
+        # Initialize with timestamp and kwh 
+        self.timestamp = pd.to_datetime(timestamp)
+        self.kwh = float(kwh)
+        
+class Building:
+    """Represents a single building on campus."""
+    def _init_(self, name):
+        # Initialize with building name 
+        self.name = name
+        # Initialize an empty list for meter readings 
+        self.meter_readings = []
+        self.summary = {}
+        
+    def add_reading(self, timestamp, kwh):
+        """Adds a new MeterReading object to the building's list."""
+        self.meter_readings.append(MeterReading(timestamp, kwh))
+        
+    def calculate_total_consumption(self):
+        """Calculates the total consumption for the building."""
+        total = sum(reading.kwh for reading in self.meter_readings)
+        return total
+
+    def generate_report(self):
+        """Calculates and stores building summary statistics."""
+        kwh_values = [r.kwh for r in self.meter_readings]
+        if not kwh_values:
+            self.summary = {'Total_Consumption': 0, 'Count': 0}
+            return
+            
+        self.summary = {
+            'Total_Consumption': sum(kwh_values),
+            'Mean_Consumption': pd.Series(kwh_values).mean(),
+            'Max_Consumption': pd.Series(kwh_values).max(),
+            'Min_Consumption': pd.Series(kwh_values).min(),
+            'Count': len(kwh_values)
+        }
+        return self.summary
+
+class BuildingManager:
+    """Manages all Building objects for the campus."""
+    def _init_(self):
+        self.buildings = {}
+
+    def ingest_data_to_objects(self, df):
+        """Processes the combined DataFrame to create and populate Building objects."""
+        for name in df['Building'].unique():
+            self.buildings[name] = Building(name)
+
+        for _, row in df.iterrows():
+            building_name = row['Building']
+            timestamp = row['Timestamp']
+            kwh = row['kWh']
+            self.buildings[building_name].add_reading(timestamp, kwh)
+            
+    def generate_all_reports(self):
+        """Generates reports for all managed buildings."""
+        all_reports = {}
+        for name, building in self.buildings.items():
+            report = building.generate_report()
+            all_reports[name] = report
+        return all_reports
+
+# Expected Output: Instances of buildings with aggregated readings and reports [cite: 14]
+# manager = BuildingManager()
+# manager.ingest_data_to_objects(df_combined)
+# campus_summary = manager.generate_all_reports()
